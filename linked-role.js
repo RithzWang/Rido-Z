@@ -1,8 +1,7 @@
-import crypto from 'crypto';
-import express from 'express';
+const crypto = require('crypto');
+const express = require('express');
 
 const router = express.Router();
-
 const REDIRECT_URI = 'https://rido-z.onrender.com/discord-oauth-callback';
 
 // Step 1: Redirect user to Discord OAuth2
@@ -25,7 +24,6 @@ router.get('/discord-oauth-callback', async (req, res) => {
   if (!code) return res.status(400).send('Missing OAuth2 code.');
 
   try {
-    // Exchange code for the user's OAuth2 access token
     const tokenRes = await fetch('https://discord.com/api/v10/oauth2/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -44,8 +42,6 @@ router.get('/discord-oauth-callback', async (req, res) => {
       return res.status(400).send('Failed to get access token.');
     }
 
-    // Push the user's role connection metadata to Discord
-    // Replace the metadata keys below with the exact keys you registered!
     const metadataRes = await fetch(
       `https://discord.com/api/v10/users/@me/applications/${process.env.DISCORD_CLIENT_ID}/role-connection`,
       {
@@ -57,7 +53,7 @@ router.get('/discord-oauth-callback', async (req, res) => {
         body: JSON.stringify({
           platform_name: 'Rido-Z',
           metadata: {
-            is_verified: 1, // Must match your registered schema key & type
+            is_verified: 1, // Match your registered metadata key & type
           },
         }),
       }
@@ -75,4 +71,4 @@ router.get('/discord-oauth-callback', async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;
