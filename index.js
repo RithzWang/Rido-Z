@@ -24,6 +24,22 @@ const youtubeTracker = require('./feature/youtube-track.js');
 const databaseTranslator = require('./feature/database-translator.js');
 const personaChatbot = require('./feature/chatbot.js'); 
 
+
+import express from 'express';
+import linkedRoleRoutes from './linked-role.js'; // adjust path if inside a subfolder
+
+const app = express();
+
+app.get('/', (req, res) => {
+  res.send("I'm alive");
+});
+
+// Mounts both /linked-role and /discord-oauth-callback
+app.use('/', linkedRoleRoutes);
+
+app.listen(process.env.PORT || 3000);
+
+
 // Keep your hosting ping script if you use services like Replit/UptimeRobot
 require('./keep_alive.js');
 
