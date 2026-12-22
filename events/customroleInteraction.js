@@ -13,9 +13,11 @@ const {
     StringSelectMenuOptionBuilder,
     MessageFlags,
     ButtonStyle,
-    ButtonBuilder,
-    Routes
+    ButtonBuilder
 } = require('discord.js');
+
+const { Routes } = require('discord-api-types/v10');
+
 const ConfigDB = require('../schema/CustomRoleConfig');
 const UserRoleDB = require('../schema/CustomRoleUser');
 
