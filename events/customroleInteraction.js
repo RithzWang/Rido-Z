@@ -35,6 +35,27 @@ function formatDiscordColor(hexString) {
     return `#${clean.toUpperCase()}`; 
 }
 
+function intToHex(colorInt) {
+    if (colorInt === null || colorInt === undefined || Number.isNaN(Number(colorInt))) return null;
+    return `#${Number(colorInt).toString(16).padStart(6, '0').toUpperCase()}`;
+}
+
+function getRawModalValue(interaction, customId) {
+    const rawComponents = interaction.data?.components || [];
+    for (const item of rawComponents) {
+        // Inside a Label (type 18)
+        if (item.type === 18 && item.component?.custom_id === customId) {
+            return item.component.value ?? null;
+        }
+        // Fallback for ActionRow (type 1)
+        if (item.type === 1 && Array.isArray(item.components)) {
+            const match = item.components.find(c => c.custom_id === customId);
+            if (match) return match.value ?? null;
+        }
+    }
+    return null;
+}
+
 async function checkEnhancedRolePerk(guild) {
     try {
         const fetchedGuild = await guild.fetch();
@@ -80,64 +101,56 @@ function buildStyleSelectorComponents() {
 async function sendRoleModal(interaction, style) {
     const isGradient = style === 'gradient';
     const userRoleData = await UserRoleDB.findOne({ guildId: interaction.guildId, userId: interaction.user.id });
-    
     const hasExistingRole = !!(userRoleData && userRoleData.roleId && !userRoleData.roleId.startsWith('deleted_'));
 
-    const modal = new ModalBuilder()
-        .setCustomId(`modal_role_${style}`)
-        .setTitle(`${style.charAt(0).toUpperCase() + style.slice(1)} Role`);
+    const components = [];
 
     if (!hasExistingRole) {
-        const nameInput = new TextInputBuilder()
-            .setCustomId('role_name')
-            .setPlaceholder('Tap to type...')
-            .setStyle(TextInputStyle.Short)
-            .setRequired(true); 
-
-        const nameLabel = new LabelBuilder()
-            .setLabel('Custom Role Name')
-            .setDescription('Enter Your Custom Role Name')
-            .setTextInputComponent(nameInput); 
-
-        modal.addLabelComponents(nameLabel);
+        components.push({
+            type: 18, // Label
+            label: 'Custom Role Name',
+            description: 'Enter Your Custom Role Name',
+            component: {
+                type: 4, // TextInput
+                custom_id: 'role_name',
+                style: 1, // Short
+                placeholder: 'Tap to type...',
+                required: true
+            }
+        });
     }
 
-    const colorsText = new TextDisplayBuilder().setContent(
-        'Basic Colours\n-# <:000001:1552333485492932608> **Black** : #000001 - <:FFFFFF:1552333488164708433> **White** : #FFFFFF\n-# <:FF0000:1552333490429894697> **Red** : #FF0000 - <:FFFF00:1552333492245893242> **Yellow** : #FFFF00\n-# <:0000FF:1552333494397567057> **Blue** : #0000FF - <:00FF00:1552333496523948112> **Green** : #00FF00'
-    );
-    modal.addTextDisplayComponents(colorsText);
+    // Primary Color Picker (type: 28 wrapped in Label type: 18)
+    components.push({
+        type: 18, // Label
+        label: isGradient ? 'Custom Role Primary Colour' : 'Custom Role Colour',
+        description: 'Pick a colour using the colour picker',
+        component: {
+            type: 28, // Color Picker
+            custom_id: 'primary_color',
+            required: true
+        }
+    });
 
-    const primaryColorInput = new TextInputBuilder()
-        .setCustomId('primary_color')
-        .setPlaceholder('Tap to type...')
-        .setStyle(TextInputStyle.Short)
-        .setMinLength(4)
-        .setMaxLength(7)
-        .setRequired(true);
-
-    const primaryColorLabel = new LabelBuilder()
-        .setLabel(isGradient ? 'Custom Role Primary Colour (HEX)' : 'Custom Role Colour (HEX)')
-        .setTextInputComponent(primaryColorInput);
-
-    modal.addLabelComponents(primaryColorLabel);
-
+    // Secondary Color Picker (only for gradient)
     if (isGradient) {
-        const secondaryColorInput = new TextInputBuilder()
-            .setCustomId('secondary_color')
-            .setPlaceholder('Tap to type...')
-            .setStyle(TextInputStyle.Short)
-            .setMinLength(4)
-            .setMaxLength(7)
-            .setRequired(true);
-
-        const secondaryColorLabel = new LabelBuilder()
-            .setLabel('Custom Role Secondary Colour (HEX)')
-            .setTextInputComponent(secondaryColorInput);
-            
-        modal.addLabelComponents(secondaryColorLabel);
+        components.push({
+            type: 18, // Label
+            label: 'Custom Role Secondary Colour',
+            description: 'Pick your second gradient colour',
+            component: {
+                type: 28, // Color Picker
+                custom_id: 'secondary_color',
+                required: true
+            }
+        });
     }
 
-    return interaction.showModal(modal);
+    return interaction.showModal({
+        custom_id: `modal_role_${style}`,
+        title: `${style.charAt(0).toUpperCase() + style.slice(1)} Role`,
+        components
+    });
 }
 
 module.exports = {
@@ -486,16 +499,23 @@ module.exports = {
                 }
             }
 
-            let rawName = null;
-            try {
-                rawName = interaction.fields.getTextInputValue('role_name');
-            } catch { }
+            const rawName = getRawModalValue(interaction, 'role_name');
 
-            const primaryColorHex = interaction.fields.getTextInputValue('primary_color'); 
-            
+            // Color picker returns a decimal RGB integer (e.g., 27699)
+            const primaryColorRaw = getRawModalValue(interaction, 'primary_color');
+            const primaryColorInt = primaryColorRaw !== null ? Number(primaryColorRaw) : null;
+            const primaryColorHex = intToHex(primaryColorInt);
+
+            let secondaryColorInt = null;
             let secondaryColorHex = null;
             if (newStyle === 'gradient') {
-                secondaryColorHex = interaction.fields.getTextInputValue('secondary_color');
+                const secondaryColorRaw = getRawModalValue(interaction, 'secondary_color');
+                secondaryColorInt = secondaryColorRaw !== null ? Number(secondaryColorRaw) : null;
+                secondaryColorHex = intToHex(secondaryColorInt);
+            }
+
+            if (primaryColorInt === null || Number.isNaN(primaryColorInt) || (newStyle === 'gradient' && (secondaryColorInt === null || Number.isNaN(secondaryColorInt)))) {
+                return interaction.editReply("<:no:1551365724314935296> Could not read the selected colour value. Please try again.");
             }
 
             const anchorRole = interaction.guild.roles.cache.get(ANCHOR_ROLE_ID);
@@ -513,8 +533,8 @@ module.exports = {
             }
 
             const customColorsPayload = {
-                primaryColor: primaryColorHex,
-                secondaryColor: newStyle === 'gradient' ? secondaryColorHex : null,
+                primaryColor: primaryColorInt,
+                secondaryColor: newStyle === 'gradient' ? secondaryColorInt : null,
                 tertiaryColor: null
             };
 
@@ -545,17 +565,14 @@ module.exports = {
                     userRoleData.lastUpdatedAt = new Date();
                     await userRoleData.save();
 
-                    const safePrimary = formatDiscordColor(primaryColorHex);
-                    const safeSecondary = secondaryColorHex ? formatDiscordColor(secondaryColorHex) : null;
-                    
                     let successText = `<:yes:1551365722729484370> Successfully updated your ${targetRole} role to:\n`;
                     successText += `-# _Role Style:_ ${newStyle.charAt(0).toUpperCase() + newStyle.slice(1)}\n`;
                     
-                    if (newStyle === 'gradient' && safeSecondary) {
-                        successText += `-# _Primary Colour:_ \`${safePrimary}\`\n`;
-                        successText += `-# _Secondary Colour:_ \`${safeSecondary}\``;
+                    if (newStyle === 'gradient' && secondaryColorHex) {
+                        successText += `-# _Primary Colour:_ \`${primaryColorHex}\`\n`;
+                        successText += `-# _Secondary Colour:_ \`${secondaryColorHex}\``;
                     } else {
-                        successText += `-# _Colour:_ \`${safePrimary}\``;
+                        successText += `-# _Colour:_ \`${primaryColorHex}\``;
                     }
 
                     return interaction.editReply(successText);
@@ -594,7 +611,7 @@ module.exports = {
 
             } catch (error) {
                 console.error("Custom Role Error:", error);
-                return interaction.editReply("<:no:1551365724314935296> Please ensure the **HEX** format is correct!");
+                return interaction.editReply("<:no:1551365724314935296> Failed to apply your custom role colour. Please try again.");
             }
         }
     }
