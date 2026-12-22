@@ -42,15 +42,25 @@ function intToHex(colorInt) {
 }
 
 function getRawModalValue(interaction, customId) {
-    const rawComponents = interaction.data?.components || [];
+    const rawComponents =
+        interaction.components ||
+        interaction.fields?.components ||
+        [];
+
     for (const item of rawComponents) {
         // Inside a Label (type 18)
         if (item.type === 18 && item.component?.custom_id === customId) {
             return item.component.value ?? null;
         }
+        // Fallback if discord.js camelCased customId
+        if (item.type === 18 && item.component?.customId === customId) {
+            return item.component.value ?? null;
+        }
         // Fallback for ActionRow (type 1)
         if (item.type === 1 && Array.isArray(item.components)) {
-            const match = item.components.find(c => c.custom_id === customId);
+            const match = item.components.find(
+                c => c.custom_id === customId || c.customId === customId
+            );
             if (match) return match.value ?? null;
         }
     }
@@ -128,8 +138,7 @@ async function sendRoleModal(interaction, style) {
         description: 'Pick a colour using the colour picker',
         component: {
             type: 28, // Color Picker
-            custom_id: 'primary_color',
-            required: true
+            custom_id: 'primary_color'
         }
     });
 
@@ -141,17 +150,24 @@ async function sendRoleModal(interaction, style) {
             description: 'Pick your second gradient colour',
             component: {
                 type: 28, // Color Picker
-                custom_id: 'secondary_color',
-                required: true
+                custom_id: 'secondary_color'
             }
         });
     }
 
-    return interaction.showModal({
-        custom_id: `modal_role_${style}`,
-        title: `${style.charAt(0).toUpperCase() + style.slice(1)} Role`,
-        components
-    });
+    return interaction.client.rest.post(
+        Routes.interactionCallback(interaction.id, interaction.token),
+        {
+            body: {
+                type: 9, // MODAL
+                data: {
+                    custom_id: `modal_role_${style}`,
+                    title: `${style.charAt(0).toUpperCase() + style.slice(1)} Role`,
+                    components
+                }
+            }
+        }
+    );
 }
 
 module.exports = {
