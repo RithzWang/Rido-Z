@@ -9,9 +9,9 @@ const {
     ButtonBuilder, 
     ButtonStyle, 
     ContainerBuilder,
-    MessageFlags,
-    Routes
+    MessageFlags
 } = require('discord.js');
+const { Routes } = require('discord-api-types/v10');
 const ConfigDB = require('../../../schema/CustomRoleConfig'); 
 
 module.exports = {
