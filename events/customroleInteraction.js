@@ -122,12 +122,13 @@ async function sendRoleModal(interaction, style) {
         components.push({
             type: 18, // Label
             label: 'Custom Role Name',
-            description: 'Enter Your Custom Role Name',
+            description: 'Enter Your Custom Role Name (max 25 characters)',
             component: {
                 type: 4, // TextInput
                 custom_id: 'role_name',
                 style: 1, // Short
                 placeholder: 'Tap to type...',
+                max_length: 25,
                 required: true
             }
         });
@@ -274,11 +275,12 @@ module.exports = {
                 .setCustomId('new_role_name')
                 .setPlaceholder('Tap to type...')
                 .setStyle(TextInputStyle.Short)
+                .setMaxLength(25)
                 .setRequired(true);
 
             const nameLabel = new LabelBuilder()
                 .setLabel('Custom Role Name')
-                .setDescription('Enter your new custom role name')
+                .setDescription('Enter your new custom role name (max 25 characters)')
                 .setTextInputComponent(nameInput);
 
             modal.addLabelComponents(nameLabel);
