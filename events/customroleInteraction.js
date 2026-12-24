@@ -122,7 +122,7 @@ async function sendRoleModal(interaction, style) {
         components.push({
             type: 18, // Label
             label: 'Custom Role Name',
-            description: 'Enter Your Custom Role Name (max 25 characters)',
+            description: 'enter your custom role name',
             component: {
                 type: 4, // TextInput
                 custom_id: 'role_name',
@@ -138,7 +138,7 @@ async function sendRoleModal(interaction, style) {
     components.push({
         type: 18, // Label
         label: isGradient ? 'Custom Role Primary Colour' : 'Custom Role Colour',
-        description: 'Pick a colour using the colour picker',
+        description: 'pick a colour',
         component: {
             type: 28, // Color Picker
             custom_id: 'primary_color'
@@ -150,7 +150,7 @@ async function sendRoleModal(interaction, style) {
         components.push({
             type: 18, // Label
             label: 'Custom Role Secondary Colour',
-            description: 'Pick your second gradient colour',
+            description: 'pick your second gradient colour',
             component: {
                 type: 28, // Color Picker
                 custom_id: 'secondary_color'
@@ -280,7 +280,7 @@ module.exports = {
 
             const nameLabel = new LabelBuilder()
                 .setLabel('Custom Role Name')
-                .setDescription('Enter your new custom role name (max 25 characters)')
+                .setDescription('enter your new custom role name')
                 .setTextInputComponent(nameInput);
 
             modal.addLabelComponents(nameLabel);
