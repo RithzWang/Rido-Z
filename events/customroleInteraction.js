@@ -25,7 +25,7 @@ const ANCHOR_ROLE_ID = '894154962685284362';
 const BOUNDARY_ROLE_ID = '1552136781984436264'; 
 
 // Cooldown Configuration
-const EXEMPT_ROLES = ['792341624797265930', '837741275603009626', '1469705529306910753', '247950650942554133', '304683497983967232'];
+const EXEMPT_USERS = ['792341624797265930', '837741275603009626', '1469705529306910753', '247950650942554133', '304683497983967232'];
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 const SIX_HOURS_MS = ONE_DAY_MS / 4;
 
@@ -138,7 +138,7 @@ async function sendRoleModal(interaction, style) {
     components.push({
         type: 18, // Label
         label: isGradient ? 'Custom Role Primary Colour' : 'Custom Role Colour',
-        description: isGradient? 'Pick your primary colour' : 'Pick your colour',
+        description: isGradient ? 'Pick your primary colour' : 'Pick your colour',
         component: {
             type: 28, // Color Picker
             custom_id: 'primary_color'
@@ -194,7 +194,7 @@ module.exports = {
             }
 
             const userRoleData = await UserRoleDB.findOne({ guildId: interaction.guildId, userId: interaction.user.id });
-            const isExempt = interaction.member.roles.cache.some(role => EXEMPT_ROLES.includes(role.id));
+            const isExempt = EXEMPT_USERS.includes(interaction.user.id);
 
             if (userRoleData && !isExempt) {
                 const lastUpdated = userRoleData.lastUpdatedAt ? new Date(userRoleData.lastUpdatedAt).getTime() : 0;
