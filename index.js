@@ -23,6 +23,7 @@ const youtubeTracker = require('./feature/youtube-track.js');
 // 👇 Import your new unified Database Translator, Chatbot, and Status Manager
 const databaseTranslator = require('./feature/database-translator.js');
 const personaChatbot = require('./feature/chatbot.js'); 
+const { startSpotifyTracker } = require('./utils/spotifyTracker');
 
 
 
@@ -199,6 +200,8 @@ client.once('clientReady', async () => {
     youtubeTracker(client);
     
   //  initFetchAccount(client);
+
+     startSpotifyTracker(client);
     
 
 }); // 👈 This closing bracket finishes the clientReady block
