@@ -39,7 +39,7 @@ async function fetchSpotifyNowPlaying() {
 
     try {
         const accessToken = await getSpotifyAccessToken();
-        const playerRes = await fetch('https://api.spotify.com/v1/me/player/currently-playing', {
+        const playerRes = await fetch('https://api.spotify.com/v1/me/player', {
             headers: {
                 Authorization: `Bearer ${accessToken}`
             }
@@ -63,7 +63,8 @@ async function fetchSpotifyNowPlaying() {
                 artist: item.artists?.map(a => a.name).join(', ') || '',
                 album: item.album?.name || 'Unknown Album',
                 album_art: item.album?.images?.[0]?.url || null,
-                track_url: item.external_urls?.spotify || 'https://open.spotify.com'
+                track_url: item.external_urls?.spotify || 'https://open.spotify.com',
+                device: playerData.device?.name || playerData.device?.type || 'Unknown Device'
             }
         };
     } catch (err) {
@@ -81,10 +82,10 @@ function registerRoutes(client, app) {
             return res.status(500).send('SPOTIFY_CLIENT_ID is missing in Render environment variables.');
         }
 
-        const params = new URLSearchParams({
+                const params = new URLSearchParams({
             response_type: 'code',
             client_id: SPOTIFY_CLIENT_ID,
-            scope: 'user-read-currently-playing',
+            scope: 'user-read-playback-state user-read-currently-playing',
             redirect_uri: REDIRECT_URI
         });
 
