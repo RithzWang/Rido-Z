@@ -4,6 +4,9 @@ const {
     SectionBuilder,
     SeparatorBuilder,
     SeparatorSpacingSize,
+    ButtonBuilder,
+    ButtonStyle,
+    ActionRowBuilder,
     ContainerBuilder,
     MessageFlags
 } = require('discord.js');
@@ -104,9 +107,13 @@ function buildTrackMessage(track, isPlaying) {
                     .setSpacing(SeparatorSpacingSize.Small)
                     .setDivider(true)
             )
-            .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(
-                    `-# <:app_spotify:1585637531071029350> • [Follow My Spotify](<${SPOTIFY_ACCOUNT_URL}>)`
+            .addActionRowComponents(
+                new ActionRowBuilder().addComponents(
+                    new ButtonBuilder()
+                        .setStyle(ButtonStyle.Link)
+                        .setLabel('Follow My Spotify')
+                        .setEmoji('1585637531071029350')
+                        .setURL(SPOTIFY_ACCOUNT_URL)
                 )
             )
     ];
