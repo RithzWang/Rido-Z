@@ -12,10 +12,15 @@ const { fetchSpotifyNowPlaying } = require('../fetchAccount');
 
 const TARGET_CHANNEL_ID = '1585994229459587285';
 const POLL_INTERVAL_MS = 10_000; // Check every 10 seconds
+const SPOTIFY_ACCOUNT_URL = 'https://open.spotify.com/user/31ljrymawsram5zmxn4sbutp7bxm';
 
 let lastTrackId = null;
+let lastTrackData = null;
+let lastMessage = null;
+let isCurrentlyPlaying = false;
 
-function buildTrackMessage(track) {
+function buildTrackMessage(track, isPlaying) {
+    const statusText = isPlaying ? 'RITZ IS LISTENING TO' : 'RITZ WAS LISTENING TO';
     const songName = track.song || 'Unknown Track';
     const songLink = track.track_url || 'https://open.spotify.com';
     const artist = track.artist || 'Unknown Artist';
@@ -25,7 +30,7 @@ function buildTrackMessage(track) {
     const section = new SectionBuilder()
         .addTextDisplayComponents(
             new TextDisplayBuilder().setContent(
-                `-# **RITZ IS LISTENING TO**\n## [${songName}](<${songLink}>)\n**Artist:** ${artist}\n**Album:** ${album}`
+                `-# **${statusText}**\n## [${songName}](<${songLink}>)\n**Artist:** ${artist}\n**Album:** ${album}`
             )
         );
 
@@ -43,6 +48,11 @@ function buildTrackMessage(track) {
                     .setSpacing(SeparatorSpacingSize.Small)
                     .setDivider(true)
             )
+            .addTextDisplayComponents(
+                new TextDisplayBuilder().setContent(
+                    `-# <:app_spotify:1585637531071029350> [Spotify Account](<${SPOTIFY_ACCOUNT_URL}>)`
+                )
+            )
     ];
 
     return {
@@ -57,19 +67,54 @@ function buildTrackMessage(track) {
 function startSpotifyTracker(client) {
     setInterval(async () => {
         const data = await fetchSpotifyNowPlaying();
-        if (!data?.listening_to_spotify || !data.spotify) return;
 
-        const currentId = data.spotify.id || `${data.spotify.song}-${data.spotify.artist}`;
-        if (currentId === lastTrackId) return;
+        // 1. User stopped/paused listening -> edit last message to "WAS"
+        if (!data?.listening_to_spotify || !data.spotify) {
+            if (isCurrentlyPlaying && lastMessage && lastTrackData) {
+                await lastMessage.edit(buildTrackMessage(lastTrackData, false)).catch(err => {
+                    console.error('[Spotify Tracker] Edit error (stopped):', err.message);
+                });
+                isCurrentlyPlaying = false;
+            }
+            return;
+        }
 
-        lastTrackId = currentId;
+        const track = data.spotify;
+        const currentId = track.id || `${track.song}-${track.artist}`;
+
+        // 2. Same song is still playing -> if it was previously paused, switch back to "IS"
+        if (currentId === lastTrackId) {
+            if (!isCurrentlyPlaying && lastMessage && lastTrackData) {
+                await lastMessage.edit(buildTrackMessage(lastTrackData, true)).catch(err => {
+                    console.error('[Spotify Tracker] Edit error (resumed):', err.message);
+                });
+                isCurrentlyPlaying = true;
+            }
+            return;
+        }
+
+        // 3. New song started -> edit previous message to "WAS"
+        if (lastMessage && lastTrackData) {
+            await lastMessage.edit(buildTrackMessage(lastTrackData, false)).catch(err => {
+                console.error('[Spotify Tracker] Edit error (previous song):', err.message);
+            });
+        }
 
         const channel = await client.channels.fetch(TARGET_CHANNEL_ID).catch(() => null);
         if (!channel || !channel.isTextBased()) return;
 
-        await channel.send(buildTrackMessage(data.spotify)).catch(err => {
+        // Send new song as "IS"
+        const sentMessage = await channel.send(buildTrackMessage(track, true)).catch(err => {
             console.error('[Spotify Tracker] Send error:', err.message);
+            return null;
         });
+
+        if (sentMessage) {
+            lastTrackId = currentId;
+            lastTrackData = track;
+            lastMessage = sentMessage;
+            isCurrentlyPlaying = true;
+        }
     }, POLL_INTERVAL_MS);
 
     console.log('[Spotify Tracker] Started polling Spotify');
