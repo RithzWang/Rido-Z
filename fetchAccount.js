@@ -54,7 +54,7 @@ async function fetchSpotifyNowPlaying() {
             return { listening_to_spotify: false, spotify: null };
         }
 
-        const item = playerData.item;
+                const item = playerData.item;
         return {
             listening_to_spotify: true,
             spotify: {
@@ -64,7 +64,9 @@ async function fetchSpotifyNowPlaying() {
                 album: item.album?.name || 'Unknown Album',
                 album_art: item.album?.images?.[0]?.url || null,
                 track_url: item.external_urls?.spotify || 'https://open.spotify.com',
-                device: playerData.device?.name || playerData.device?.type || 'Unknown Device'
+                device: playerData.device?.name || 'Unknown Device',
+                device_type: playerData.device?.type || 'Unknown',
+                volume_percent: playerData.device?.volume_percent ?? null
             }
         };
     } catch (err) {
