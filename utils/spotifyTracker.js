@@ -58,6 +58,7 @@ function buildTrackMessage(track, isPlaying) {
     const artist = track.artist || 'Unknown Artist';
     const album = track.album || 'Unknown Album';
     const songImage = track.album_art || null;
+    const device = track.device || 'Unknown Device';
 
     const section = new SectionBuilder()
         .addTextDisplayComponents(
@@ -81,8 +82,16 @@ function buildTrackMessage(track, isPlaying) {
                     .setDivider(true)
             )
             .addTextDisplayComponents(
+                new TextDisplayBuilder().setContent(`-# Device: ${device}`)
+            )
+            .addSeparatorComponents(
+                new SeparatorBuilder()
+                    .setSpacing(SeparatorSpacingSize.Small)
+                    .setDivider(true)
+            )
+            .addTextDisplayComponents(
                 new TextDisplayBuilder().setContent(
-                    `-# <:app_spotify:1585637531071029350> [Spotify Account](<${SPOTIFY_ACCOUNT_URL}>)`
+                    `-# <:app_spotify:1585637531071029350> [Follow My Spotify](<${SPOTIFY_ACCOUNT_URL}>)`
                 )
             )
     ];
