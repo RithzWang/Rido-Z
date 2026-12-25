@@ -18,7 +18,7 @@ const mongoose = require('mongoose');
 const moment = require('moment-timezone');
 
 const youtubeTracker = require('./feature/youtube-track.js');
-// const { initFetchAccount } = require('./fetchAccount'); 
+ const { initFetchAccount } = require('./fetchAccount'); 
 
 // 👇 Import your new unified Database Translator, Chatbot, and Status Manager
 const databaseTranslator = require('./feature/database-translator.js');
@@ -199,7 +199,7 @@ client.once('clientReady', async () => {
     // ==========================================
     youtubeTracker(client);
     
-  //  initFetchAccount(client);
+     initFetchAccount(client);
 
      startSpotifyTracker(client);
     
