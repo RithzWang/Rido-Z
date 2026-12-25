@@ -113,7 +113,8 @@ function buildTrackMessage(track, isPlaying) {
             )
             .addTextDisplayComponents(
                 new TextDisplayBuilder().setContent(
-                    `>>> -# ${shuffleEmoji} ${repeatEmoji}\n-# Device: ${device} (${deviceType})\n-# Volume: ${volume}`
+                    `-# Device: ${device} (${deviceType})\n-# Volume: ${volume}`
+                    // >>> -# ${shuffleEmoji} ${repeatEmoji}\n
                 )
             )
             .addSeparatorComponents(
