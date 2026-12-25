@@ -59,6 +59,11 @@ function buildTrackMessage(track, isPlaying) {
     const album = track.album || 'Unknown Album';
     const songImage = track.album_art || null;
     const device = track.device || 'Unknown Device';
+    const deviceType = track.device_type || 'Unknown';
+    const volume =
+        track.volume_percent !== null && track.volume_percent !== undefined
+            ? `${track.volume_percent}%`
+            : 'N/A';
 
     const section = new SectionBuilder()
         .addTextDisplayComponents(
@@ -82,7 +87,9 @@ function buildTrackMessage(track, isPlaying) {
                     .setDivider(true)
             )
             .addTextDisplayComponents(
-                new TextDisplayBuilder().setContent(`-# Device: ${device}`)
+                new TextDisplayBuilder().setContent(
+                    `-# Device: ${device} (${deviceType})\n-# Volume: ${volume}`
+                )
             )
             .addSeparatorComponents(
                 new SeparatorBuilder()
