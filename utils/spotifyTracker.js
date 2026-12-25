@@ -50,7 +50,7 @@ function buildTrackMessage(track, isPlaying) {
             )
             .addTextDisplayComponents(
                 new TextDisplayBuilder().setContent(
-                    `-# <:app_spotify:1585637531071029350> [Spotify Account](<${SPOTIFY_ACCOUNT_URL}>)`
+                    `-# <:app_spotify:1585637531071029350> [Follow My Spotify](<${SPOTIFY_ACCOUNT_URL}>)`
                 )
             )
     ];
