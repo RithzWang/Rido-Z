@@ -9,6 +9,7 @@ const {
 } = require('discord.js');
 
 const { fetchSpotifyNowPlaying } = require('../fetchAccount');
+const SpotifyTrackerState = require('../schema/SpotifyTrackerState');
 
 const TARGET_CHANNEL_ID = '1585994229459587285';
 const POLL_INTERVAL_MS = 10_000; // Check every 10 seconds
@@ -16,8 +17,39 @@ const SPOTIFY_ACCOUNT_URL = 'https://open.spotify.com/user/31ljrymawsram5zmxn4sb
 
 let lastTrackId = null;
 let lastTrackData = null;
+let lastMessageId = null;
 let lastMessage = null;
 let isCurrentlyPlaying = false;
+
+async function loadState(client) {
+    const state = await SpotifyTrackerState.findOne({ key: 'main' }).lean();
+    if (!state) return;
+
+    lastTrackId = state.lastTrackId || null;
+    lastTrackData = state.lastTrackData || null;
+    lastMessageId = state.lastMessageId || null;
+    isCurrentlyPlaying = !!state.isCurrentlyPlaying;
+
+    if (lastMessageId) {
+        const channel = await client.channels.fetch(TARGET_CHANNEL_ID).catch(() => null);
+        if (channel && channel.isTextBased()) {
+            lastMessage = await channel.messages.fetch(lastMessageId).catch(() => null);
+        }
+    }
+}
+
+async function saveState() {
+    await SpotifyTrackerState.findOneAndUpdate(
+        { key: 'main' },
+        {
+            lastTrackId,
+            lastMessageId,
+            lastTrackData,
+            isCurrentlyPlaying
+        },
+        { upsert: true, new: true }
+    );
+}
 
 function buildTrackMessage(track, isPlaying) {
     const statusText = isPlaying ? 'RITZ IS LISTENING TO' : 'RITZ WAS LISTENING TO';
@@ -50,7 +82,7 @@ function buildTrackMessage(track, isPlaying) {
             )
             .addTextDisplayComponents(
                 new TextDisplayBuilder().setContent(
-                    `-# <:app_spotify:1585637531071029350> [Follow My Spotify](<${SPOTIFY_ACCOUNT_URL}>)`
+                    `-# <:app_spotify:1585637531071029350> [Spotify Account](<${SPOTIFY_ACCOUNT_URL}>)`
                 )
             )
     ];
@@ -64,7 +96,9 @@ function buildTrackMessage(track, isPlaying) {
     };
 }
 
-function startSpotifyTracker(client) {
+async function startSpotifyTracker(client) {
+    await loadState(client);
+
     setInterval(async () => {
         const data = await fetchSpotifyNowPlaying();
 
@@ -75,6 +109,7 @@ function startSpotifyTracker(client) {
                     console.error('[Spotify Tracker] Edit error (stopped):', err.message);
                 });
                 isCurrentlyPlaying = false;
+                await saveState();
             }
             return;
         }
@@ -82,13 +117,14 @@ function startSpotifyTracker(client) {
         const track = data.spotify;
         const currentId = track.id || `${track.song}-${track.artist}`;
 
-        // 2. Same song is still playing -> if it was previously paused, switch back to "IS"
+        // 2. Same song is still playing -> don't resend; only switch "WAS" -> "IS" if it was paused
         if (currentId === lastTrackId) {
             if (!isCurrentlyPlaying && lastMessage && lastTrackData) {
                 await lastMessage.edit(buildTrackMessage(lastTrackData, true)).catch(err => {
                     console.error('[Spotify Tracker] Edit error (resumed):', err.message);
                 });
                 isCurrentlyPlaying = true;
+                await saveState();
             }
             return;
         }
@@ -112,12 +148,14 @@ function startSpotifyTracker(client) {
         if (sentMessage) {
             lastTrackId = currentId;
             lastTrackData = track;
+            lastMessageId = sentMessage.id;
             lastMessage = sentMessage;
             isCurrentlyPlaying = true;
+            await saveState();
         }
     }, POLL_INTERVAL_MS);
 
-    console.log('[Spotify Tracker] Started polling Spotify');
+    console.log('[Spotify Tracker] Started polling Spotify (with MongoDB state)');
 }
 
 module.exports = { startSpotifyTracker };
