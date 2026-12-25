@@ -13,3 +13,5 @@ app.use('/', linkedRoleRoutes);
 app.listen(process.env.PORT || 8000, () => {
   console.log('Web server is running');
 });
+
+module.exports = app;
