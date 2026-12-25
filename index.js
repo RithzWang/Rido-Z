@@ -28,7 +28,7 @@ const { startSpotifyTracker } = require('./utils/spotifyTracker');
 
 
 // Keep your hosting ping script if you use services like Replit/UptimeRobot
-require('./keep_alive.js');
+const app = require('./keep_alive.js');
 
 // --- CONFIGURATION ---
 const config = require("./config.json");
