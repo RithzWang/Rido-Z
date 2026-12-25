@@ -58,8 +58,11 @@ async function fetchSpotifyNowPlaying() {
         return {
             listening_to_spotify: true,
             spotify: {
+                id: item.id,
                 song: item.name,
                 artist: item.artists?.map(a => a.name).join(', ') || '',
+                album: item.album?.name || 'Unknown Album',
+                album_art: item.album?.images?.[0]?.url || null,
                 track_url: item.external_urls?.spotify || 'https://open.spotify.com'
             }
         };
@@ -174,4 +177,4 @@ function initFetchAccount(client, existingApp = null) {
     return app;
 }
 
-module.exports = { initFetchAccount };
+module.exports = { initFetchAccount, fetchSpotifyNowPlaying };
