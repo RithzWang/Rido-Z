@@ -31,7 +31,9 @@ function getStateSignature(track, isPlaying) {
         track.id || track.song,
         track.device || '',
         track.device_type || '',
-        track.volume_percent ?? ''
+        track.volume_percent ?? '',
+        Boolean(track.shuffle_state),
+        track.repeat_state || 'off'
     ].join('|');
 }
 
@@ -76,6 +78,18 @@ function buildTrackMessage(track, isPlaying) {
             ? `${track.volume_percent}%`
             : 'N/A';
 
+    const shuffleEmoji = track.shuffle_state
+        ? '<:shuffle_on:1586033051484422224>'
+        : '<:shuffle_off:1586032885842841610>';
+
+    const repeatState = track.repeat_state || 'off';
+    const repeatEmoji =
+        repeatState === 'track'
+            ? '<:repeat_1_on:1586035504493760665>'
+            : repeatState === 'context'
+                ? '<:repeat_on:1586033094035767396>'
+                : '<:repeat_off:1586032942981849281>';
+
     const section = new SectionBuilder()
         .addTextDisplayComponents(
             new TextDisplayBuilder().setContent(
@@ -99,7 +113,7 @@ function buildTrackMessage(track, isPlaying) {
             )
             .addTextDisplayComponents(
                 new TextDisplayBuilder().setContent(
-                    `-# Device: ${device} (${deviceType})\n-# Volume: ${volume}`
+                    `>>> -# ${shuffleEmoji} ${repeatEmoji}\n-# Device: ${device} (${deviceType})\n-# Volume: ${volume}`
                 )
             )
             .addSeparatorComponents(
@@ -111,8 +125,8 @@ function buildTrackMessage(track, isPlaying) {
                 new ActionRowBuilder().addComponents(
                     new ButtonBuilder()
                         .setStyle(ButtonStyle.Link)
-                        .setLabel('Follow My Spotify')
-                        .setEmoji('1585637531071029350')
+                        .setLabel('Follow My Spotify ')
+                        .setEmoji({ name: '👍' })
                         .setURL(SPOTIFY_ACCOUNT_URL)
                 )
             )
@@ -157,7 +171,7 @@ async function startSpotifyTracker(client) {
             return;
         }
 
-        // 2. User is playing -> edit only if song, playing state, device, or volume changed
+        // 2. User is playing -> edit only if song, playing state, device, volume, shuffle, or repeat changed
         const track = data.spotify;
         const currentSignature = getStateSignature(track, true);
         if (currentSignature === lastStateSignature) return;
