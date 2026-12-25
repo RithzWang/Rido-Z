@@ -199,7 +199,7 @@ client.once('clientReady', async () => {
     // ==========================================
     youtubeTracker(client);
     
-     initFetchAccount(client);
+     initFetchAccount(client, app);
 
      startSpotifyTracker(client);
     
