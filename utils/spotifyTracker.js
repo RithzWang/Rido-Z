@@ -33,7 +33,8 @@ function getStateSignature(track, prevTrack, isPlaying) {
         prevTrack?.id || prevTrack?.song || '',
         track.device || '',
         track.device_type || '',
-        track.volume_percent ?? ''
+        track.volume_percent ?? '',
+        track.repeat_state || 'off'
     ].join('|');
 }
 
@@ -66,16 +67,19 @@ async function saveState() {
     );
 }
 
-function buildTrackSection(label, track) {
+function buildTrackSection(label, track, showRepeatTrackIcon = false) {
     const songName = track.song || 'Unknown Track';
     const songLink = track.track_url || 'https://open.spotify.com';
     const artist = track.artist || 'Unknown Artist';
     const album = track.album || 'Unknown Album';
     const songImage = track.album_art || null;
+    const repeatPrefix = showRepeatTrackIcon && track.repeat_state === 'track'
+        ? '<:repeat_1_on:1586035504493760665> '
+        : '';
 
     const section = new SectionBuilder().addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
-            `-# **${label}**\n## [${songName}](<${songLink}>)\n**Artist:** ${artist}\n**Album:** ${album}`
+            `-# **${label}**\n## ${repeatPrefix}[${songName}](<${songLink}>)\n**Artist:** ${artist}\n**Album:** ${album}`
         )
     );
 
@@ -99,7 +103,7 @@ function buildTrackMessage(track, prevTrack, isPlaying) {
 
     if (prevTrack) {
         container
-            .addSectionComponents(buildTrackSection('PREVIOUS SONG', prevTrack))
+            .addSectionComponents(buildTrackSection('PREVIOUS SONG', prevTrack, false))
             .addSeparatorComponents(
                 new SeparatorBuilder()
                     .setSpacing(SeparatorSpacingSize.Small)
@@ -108,7 +112,7 @@ function buildTrackMessage(track, prevTrack, isPlaying) {
     }
 
     container
-        .addSectionComponents(buildTrackSection(statusText, track))
+        .addSectionComponents(buildTrackSection(statusText, track, true))
         .addSeparatorComponents(
             new SeparatorBuilder()
                 .setSpacing(SeparatorSpacingSize.Small)
@@ -183,7 +187,7 @@ async function startSpotifyTracker(client) {
                 ? lastTrackData
                 : previousTrackData;
 
-        // 2. Edit only if song, previous song, playing state, device, or volume changed
+        // 2. Edit only if song, previous song, playing state, device, volume, or repeat state changed
         const currentSignature = getStateSignature(track, nextPreviousTrack, true);
         if (currentSignature === lastStateSignature) return;
 
