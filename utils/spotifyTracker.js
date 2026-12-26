@@ -91,7 +91,7 @@ function buildTrackSection(label, track, showRepeatTrackIcon = false) {
 }
 
 function buildTrackMessage(track, prevTrack, isPlaying) {
-    const statusText = isPlaying ? 'RITZ IS LISTENING TO' : 'RITZ WAS LISTENING TO';
+    const statusText = isPlaying ? 'LISTENING TO' : 'LISTENED TO';
     const device = track.device || 'Unknown Device';
     const deviceType = track.device_type || 'Unknown';
     const volume =
