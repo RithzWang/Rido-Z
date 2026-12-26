@@ -16,7 +16,7 @@ const SpotifyTrackerState = require('../schema/SpotifyTrackerState');
 
 const TARGET_CHANNEL_ID = '1585994229459587285';
 const TARGET_MESSAGE_ID = '1586003841239879733';
-const POLL_INTERVAL_MS = 10_000; // Check every 10 seconds
+const POLL_INTERVAL_MS = 15_000; // Check every 15 seconds
 const SPOTIFY_ACCOUNT_URL = 'https://open.spotify.com/user/31ljrymawsram5zmxn4sbutp7bxm';
 
 let lastTrackData = null;
