@@ -127,7 +127,7 @@ function buildTrackMessage(track, isPlaying) {
                     new ButtonBuilder()
                         .setStyle(ButtonStyle.Link)
                         .setLabel('Follow My Spotify ')
-                        .setEmoji('1585637531071029350')
+                        .setEmoji('510214342034325504')
                         .setURL(SPOTIFY_ACCOUNT_URL)
                 )
             )
