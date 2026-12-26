@@ -5,6 +5,7 @@ const spotifyTrackerStateSchema = new mongoose.Schema({
     lastTrackId: { type: String, default: null },
     lastMessageId: { type: String, default: null },
     lastTrackData: { type: mongoose.Schema.Types.Mixed, default: null },
+    previousTrackData: { type: mongoose.Schema.Types.Mixed, default: null },
     isCurrentlyPlaying: { type: Boolean, default: false }
 });
 
