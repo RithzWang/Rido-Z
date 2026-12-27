@@ -73,7 +73,7 @@ function buildSectionV2(track, showRepeatTrackIcon = false) {
         : '';
 
     const section = {
-        type: 29, // Section V2
+        type: 9, // Standard Section (type 29 is currently staff-only)
         components: [
             {
                 type: 10, // TextDisplay
@@ -83,12 +83,9 @@ function buildSectionV2(track, showRepeatTrackIcon = false) {
     };
 
     if (songImage) {
-        section.leading_accessory = {
-            type: THUMBNAIL_TYPE,
-            media: { url: songImage },
-            size: THUMBNAIL_SIZE,
-            description: `${songName} cover art`,
-            spoiler: false
+        section.accessory = {
+            type: 11, // Thumbnail
+            media: { url: songImage }
         };
     }
 
