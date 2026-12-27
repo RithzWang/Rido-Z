@@ -6,8 +6,10 @@ const REDIRECT_URI = 'https://rido-z.onrender.com/discord-oauth-callback';
 
 // Put your Discord User ID(s) here so ONLY your accounts can get the role
 const ALLOWED_USER_IDS = [
-  'YOUR_MAIN_ACCOUNT_USER_ID',
-  // 'YOUR_ALT_ACCOUNT_USER_ID',
+  '792341624797265930',
+  '837741275603009626',
+  '304683497983967232',
+  '247950650942554133',
 ];
 
 // Step 1: Redirect user to Discord OAuth2
