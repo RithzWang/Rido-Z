@@ -69,7 +69,7 @@ router.get('/discord-oauth-callback', async (req, res) => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          platform_name: "RZT",
+          platform_name: "Rido-Z",
           metadata: {
             ridos_account_only: isAllowed ? 1 : 0, // Must match your registered key
           },
