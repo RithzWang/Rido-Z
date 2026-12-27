@@ -4,6 +4,12 @@ const express = require('express');
 const router = express.Router();
 const REDIRECT_URI = 'https://rido-z.onrender.com/discord-oauth-callback';
 
+// Put your Discord User ID(s) here so ONLY your accounts can get the role
+const ALLOWED_USER_IDS = [
+  'YOUR_MAIN_ACCOUNT_USER_ID',
+  // 'YOUR_ALT_ACCOUNT_USER_ID',
+];
+
 // Step 1: Redirect user to Discord OAuth2
 router.get('/linked-role', (req, res) => {
   const state = crypto.randomUUID();
@@ -24,6 +30,7 @@ router.get('/discord-oauth-callback', async (req, res) => {
   if (!code) return res.status(400).send('Missing OAuth2 code.');
 
   try {
+    // Exchange code for access token
     const tokenRes = await fetch('https://discord.com/api/v10/oauth2/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -42,6 +49,15 @@ router.get('/discord-oauth-callback', async (req, res) => {
       return res.status(400).send('Failed to get access token.');
     }
 
+    // Check who is trying to link
+    const userRes = await fetch('https://discord.com/api/v10/users/@me', {
+      headers: { Authorization: `Bearer ${tokens.access_token}` },
+    });
+    const user = await userRes.json();
+
+    const isAllowed = ALLOWED_USER_IDS.includes(user.id);
+
+    // Push the exact metadata key registered with Discord
     const metadataRes = await fetch(
       `https://discord.com/api/v10/users/@me/applications/${process.env.DISCORD_CLIENT_ID}/role-connection`,
       {
@@ -51,9 +67,9 @@ router.get('/discord-oauth-callback', async (req, res) => {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          platform_name: 'Rido-Z',
+          platform_name: "Rido's Account",
           metadata: {
-            is_verified: 1, // Match your registered metadata key & type
+            ridos_account_only: isAllowed ? 1 : 0, // Must match your registered key
           },
         }),
       }
@@ -62,6 +78,10 @@ router.get('/discord-oauth-callback', async (req, res) => {
     if (!metadataRes.ok) {
       console.error('Metadata update failed:', await metadataRes.text());
       return res.status(500).send('Failed to update role connection.');
+    }
+
+    if (!isAllowed) {
+      return res.status(403).send("This Linked Role is for Rido's accounts only.");
     }
 
     res.send('Linked! You can close this tab and return to Discord.');
