@@ -73,7 +73,7 @@ router.get('/discord-oauth-callback', async (req, res) => {
         },
         body: JSON.stringify({
           platform_name: '#@%**',
-          platform_username: 'it only belongs to ritz',
+         // platform_username: 'it only belongs to ritz',
         }),
       }
     );
