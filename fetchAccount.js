@@ -2,7 +2,6 @@ const express = require('express');
 const cors = require('cors');
 
 const TARGET_USER_ID = '792341624797265930';
-const MUTUAL_GUILD_ID = '878565984108150824'; // Replace with a server ID you and the bot share
 
 const SPOTIFY_CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
 const SPOTIFY_CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET;
@@ -54,7 +53,7 @@ async function fetchSpotifyNowPlaying() {
             return { listening_to_spotify: false, spotify: null };
         }
 
-                        const item = playerData.item;
+        const item = playerData.item;
         return {
             listening_to_spotify: true,
             spotify: {
@@ -77,7 +76,7 @@ async function fetchSpotifyNowPlaying() {
     }
 }
 
-function registerRoutes(client, app) {
+function registerRoutes(app) {
     app.use(cors());
 
     // One-time Spotify login helper
@@ -86,7 +85,7 @@ function registerRoutes(client, app) {
             return res.status(500).send('SPOTIFY_CLIENT_ID is missing in Render environment variables.');
         }
 
-                const params = new URLSearchParams({
+        const params = new URLSearchParams({
             response_type: 'code',
             client_id: SPOTIFY_CLIENT_ID,
             scope: 'user-read-playback-state user-read-currently-playing',
@@ -128,38 +127,24 @@ function registerRoutes(client, app) {
         }
     });
 
-    // Combined Discord status + Spotify Web API endpoint
+    // Spotify-only endpoint
     app.get('/v1/users/:id', async (req, res) => {
         if (req.params.id !== TARGET_USER_ID) {
             return res.status(404).json({ success: false, error: 'User not tracked' });
         }
 
-        if (!client.isReady()) {
-            return res.status(503).json({ success: false, error: 'Bot is still connecting' });
-        }
-
         try {
-            const guild = client.guilds.cache.get(MUTUAL_GUILD_ID);
-            if (!guild) {
-                return res.status(500).json({ success: false, error: 'Mutual guild not found' });
-            }
-
-            const member = guild.members.cache.get(TARGET_USER_ID)
-                || await guild.members.fetch(TARGET_USER_ID).catch(() => null);
-
-            const discordStatus = member?.presence?.status || 'offline';
             const spotifyState = await fetchSpotifyNowPlaying();
 
             return res.json({
                 success: true,
                 data: {
-                    discord_status: discordStatus,
                     listening_to_spotify: spotifyState.listening_to_spotify,
                     spotify: spotifyState.spotify
                 }
             });
         } catch (err) {
-            console.error('Status lookup failed:', err);
+            console.error('Spotify lookup failed:', err);
             return res.status(500).json({ success: false, error: 'Internal server error' });
         }
     });
@@ -167,16 +152,16 @@ function registerRoutes(client, app) {
 
 function initFetchAccount(client, existingApp = null) {
     if (existingApp) {
-        registerRoutes(client, existingApp);
+        registerRoutes(existingApp);
         return existingApp;
     }
 
     const app = express();
     const PORT = process.env.PORT || 3000;
-    registerRoutes(client, app);
+    registerRoutes(app);
 
     app.listen(PORT, () => {
-        console.log(`Status & Spotify API listening on port ${PORT}`);
+        console.log(`Spotify API listening on port ${PORT}`);
     });
 
     return app;
